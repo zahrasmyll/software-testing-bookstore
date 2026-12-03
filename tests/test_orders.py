@@ -126,3 +126,12 @@ def test_zero_stock_rejects_positive_order_without_changes():
 
     assert store.stock == {"BOOK": 0}
     assert store.orders == {}
+
+def test_minimum_positive_unit_price():
+    store = Bookstore({"BOOK": 2})
+
+    total = store.place("O1", "BOOK", quantity=1, unit_price=1)
+
+    assert total == 1001
+    assert store.stock["BOOK"] == 1
+    assert store.orders["O1"]["total"] == 1001
