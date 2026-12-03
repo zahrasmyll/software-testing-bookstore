@@ -113,3 +113,13 @@ The expanded suite produced 33 passed and 5 failed test cases before correction.
 - Actual: No exception; status became CANCELLED and stock increased to 3.
 - Cause and correction: Cancellation checked only for CANCELLED status. The guard was changed to reject every status other than PLACED.
 - Fix commit: c09e31e.
+
+## CI and Flaky-Test Investigation
+
+The supplied GitHub Actions workflow runs on push and pull_request using ubuntu-latest and Python 3.12. It installs requirements, runs pytest with statement and branch coverage, and uploads coverage.xml with `if: always()`.
+
+- Corrected baseline: 43 tests passed, 100% statement and branch coverage. Successful run: https://github.com/zahrasmyll/software-testing-bookstore/actions/runs/47132531838
+- Temporary fault: premium discount `return 15` was changed to `return 14` in commit efb1575. CI detected 5 failed and 38 passed tests and exited with code 1. Failed run: https://github.com/zahrasmyll/software-testing-bookstore/actions/runs/47134770958
+- Restoration: commit 52c2ec0 reverted the fault. Local tests returned to 43 passed, and the subsequent CI run succeeded: https://github.com/zahrasmyll/software-testing-bookstore/actions/runs/47135535466
+
+A separate demonstration in `evidence/flaky_demo.py` initially chose the coupon flag randomly while always expecting a 5% discount. Across 10 independent runs, 7 passed and 3 failed. The application was correct; the test did not control its input. Setting `coupon = True` made the dependency deterministic. All 10 runs then passed. The before and after outputs are in `evidence/flaky_before_runs.txt` and `evidence/flaky_after_runs.txt`. The demonstration file is outside the final test suite's automatic discovery.
