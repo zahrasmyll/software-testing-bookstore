@@ -135,3 +135,13 @@ def test_minimum_positive_unit_price():
     assert total == 1001
     assert store.stock["BOOK"] == 1
     assert store.orders["O1"]["total"] == 1001
+
+def test_cancellation_restores_full_quantity():
+    store = Bookstore({"BOOK": 3})
+    store.place("O1", "BOOK", quantity=2, unit_price=1000)
+    assert store.stock["BOOK"] == 1
+
+    store.cancel("O1")
+
+    assert store.stock["BOOK"] == 3
+    assert store.orders["O1"]["status"] == "CANCELLED"
