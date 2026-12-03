@@ -117,3 +117,12 @@ def test_valid_order_stores_calculated_total():
     assert store.orders["O1"]["total"] == 5000
     assert store.orders["O1"]["status"] == "PLACED"
     assert store.stock["BOOK"] == 1
+
+def test_zero_stock_rejects_positive_order_without_changes():
+    store = Bookstore({"BOOK": 0})
+
+    with pytest.raises(ValueError):
+        store.place("O1", "BOOK", 1, 1000)
+
+    assert store.stock == {"BOOK": 0}
+    assert store.orders == {}

@@ -59,3 +59,11 @@ def test_discount_is_rounded_down_to_cents():
 def test_free_shipping_uses_original_subtotal():
     # 15000 centten indirim düşse de kargo ücretsiz kalmalı.
     assert order_total(15000, premium=True, coupon=True, express=True) == 12750
+
+def test_zero_subtotal_is_valid():
+    assert discount_rate(0, premium=False, coupon=False) == 0
+    assert order_total(0, premium=False, coupon=False, express=False) == 1000
+
+
+def test_shipping_just_above_free_threshold():
+    assert shipping_fee(15001, premium=False, express=True) == 0
