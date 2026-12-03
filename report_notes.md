@@ -123,3 +123,29 @@ The supplied GitHub Actions workflow runs on push and pull_request using ubuntu-
 - Restoration: commit 52c2ec0 reverted the fault. Local tests returned to 43 passed, and the subsequent CI run succeeded: https://github.com/zahrasmyll/software-testing-bookstore/actions/runs/47135535466
 
 A separate demonstration in `evidence/flaky_demo.py` initially chose the coupon flag randomly while always expecting a 5% discount. Across 10 independent runs, 7 passed and 3 failed. The application was correct; the test did not control its input. Setting `coupon = True` made the dependency deterministic. All 10 runs then passed. The before and after outputs are in `evidence/flaky_before_runs.txt` and `evidence/flaky_after_runs.txt`. The demonstration file is outside the final test suite's automatic discovery.
+
+## Requirement-to-Test Traceability
+
+| ID | Requirement | Representative tests |
+|---|---|---|
+| P1 | Negative subtotal raises ValueError; zero is valid | test_negative_subtotal_is_rejected; test_zero_subtotal_is_valid |
+| P2 | Premium/coupon discounts and 10,000-cent threshold | test_premium_discount_at_threshold; test_discount_decision_table |
+| P3 | Shipping fees and 15,000-cent threshold | test_shipping_decision_table; test_shipping_just_above_free_threshold |
+| P4 | Rounded-down discount, correct total, shipping based on original subtotal | test_discount_is_rounded_down_to_cents; test_free_shipping_uses_original_subtotal; test_valid_order_stores_calculated_total |
+| O1 | Unique order ID | test_duplicate_order_id_leaves_state_unchanged |
+| O2 | Existing SKU, positive quantity/price, sufficient stock, equality allowed | test_invalid_order_leaves_state_unchanged; test_zero_stock_rejects_positive_order_without_changes; test_minimum_positive_unit_price; test_order_can_use_exact_available_stock |
+| O3 | Successful order reserves stock, stores total, enters PLACED | test_valid_order_stores_calculated_total; test_order_can_use_exact_available_stock; test_order_reduces_stock |
+| O4 | Only PLACED can ship; shipping does not change stock | test_shipped_order_cannot_be_shipped_again; test_cancelled_order_cannot_be_shipped |
+| O5 | Only PLACED can cancel; reserved stock restored exactly once | test_cancellation_restores_stock_only_once; test_cancellation_restores_full_quantity; test_shipped_order_cannot_be_cancelled |
+| O6 | Invalid transitions preserve state; unknown ID raises KeyError | test_unknown_order_id_raises_key_error; the transition tests above |
+
+## Coverage Measurements
+
+| Suite and implementation | Test result | Statements | Branches | Combined terminal coverage |
+|---|---:|---:|---:|---:|
+| Starter suite, original code | 2 passed | 30/50 = 60% | 11/26 = 42.31% | 54% |
+| Expanded suite, original code | 33 passed, 5 failed | 50/50 = 100% | 26/26 = 100% | 100% |
+| Expanded suite, corrected code | 38 passed | 50/50 = 100% | 26/26 = 100% | 100% |
+| Final expanded suite, corrected code | 43 passed | 50/50 = 100% | 26/26 = 100% | 100% |
+
+The starter suite missed 20 of 50 statements and 15 of 26 branches. The expanded suite exercised all measured statements and branches, so no measured gaps remained. The terminal's combined coverage is not the statement or branch percentage: for the starter suite, (30 + 11) / (50 + 26) = 53.95%, displayed as 54%. The expanded suite reached 100% coverage even while five tests failed on the original implementation; coverage measures execution, while assertions detect wrong results.
